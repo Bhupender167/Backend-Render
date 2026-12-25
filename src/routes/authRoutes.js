@@ -23,6 +23,10 @@ const profileSchema = z.object({
   profileImage: z.string().url().or(z.literal('')).optional()
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(6).max(128)
+});
 const forgotSchema = z.object({ email: z.string().email() });
 const resetSchema = z.object({ token: z.string().min(10), newPassword: z.string().min(8).max(128) });
 
@@ -31,6 +35,7 @@ router.post('/login', authLimiter, validateBody(loginSchema), ctrl.login);
 router.post('/logout', authenticateStudent, ctrl.logout);
 router.get('/me', authenticateStudent, ctrl.me);
 router.patch('/me', authenticateStudent, validateBody(profileSchema), ctrl.updateProfile);
+router.post('/change-password', authenticateStudent, validateBody(changePasswordSchema), ctrl.changePassword);
 router.post('/forgot-password', authLimiter, validateBody(forgotSchema), ctrl.requestPasswordReset);
 router.post('/reset-password', authLimiter, validateBody(resetSchema), ctrl.resetPassword);
 

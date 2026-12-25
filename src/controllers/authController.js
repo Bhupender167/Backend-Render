@@ -65,6 +65,21 @@ const updateProfile = asyncHandler(async (req, res) => {
   res.json({ success: true, user: req.user.toSafeJSON() });
 });
 
+const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const user = await User.findById(req.user._id).select('+passwordHash');
+  if (!user) throw new ApiError(404, 'User not found');
+
+  const valid = await verifyPassword(currentPassword, user.passwordHash);
+  if (!valid) {
+    throw new ApiError(400, 'Current password is incorrect');
+  }
+
+  user.passwordHash = await hashPassword(newPassword);
+  await user.save();
+  res.json({ success: true, message: 'Password changed successfully' });
+});
+
 const requestPasswordReset = asyncHandler(async (req, res) => {
   const { email } = req.body;
   const user = await User.findOne({ email: email.toLowerCase() });
@@ -105,6 +120,7 @@ module.exports = {
   logout,
   me,
   updateProfile,
+  changePassword,
   requestPasswordReset,
   resetPassword
 };
