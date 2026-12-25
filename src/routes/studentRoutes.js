@@ -34,4 +34,12 @@ router.post('/progress', authenticateStudent, validateBody(progressSchema), ctrl
 router.get('/announcements', optionalStudentAuth, ctrl.listAnnouncements);
 router.get('/app-update', ctrl.getAppUpdate);
 
+const feedbackSchema = z.object({
+  rating: z.number().int().min(1).max(5).optional().default(5),
+  category: z.enum(['General', 'Video Player', 'Course Content', 'Bug Report', 'Feature Request']).optional().default('General'),
+  message: z.string().min(3).max(1500)
+});
+router.post('/feedback', authenticateStudent, validateBody(feedbackSchema), ctrl.submitFeedback);
+router.get('/feedback/me', authenticateStudent, ctrl.listMyFeedback);
+
 module.exports = router;

@@ -210,4 +210,8 @@ const appUpdateSchema = z.object({
 router.get('/app-update', mgmtCtrl.getAdminAppUpdate);
 router.put('/app-update', validateBody(appUpdateSchema), mgmtCtrl.upsertAdminAppUpdate);
 
+// Student Feedback
+router.get('/feedback', mgmtCtrl.listAdminFeedback);
+router.delete('/feedback/:id', mgmtCtrl.deleteAdminFeedback);
+
 module.exports = router;

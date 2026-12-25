@@ -8,7 +8,8 @@ const {
   Enrollment,
   WatchProgress,
   Announcement,
-  AppUpdate
+  AppUpdate,
+  Feedback
 } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -211,6 +212,21 @@ const upsertAdminAppUpdate = asyncHandler(async (req, res) => {
   res.json({ success: true, data: updated });
 });
 
+const listAdminFeedback = asyncHandler(async (req, res) => {
+  const items = await Feedback.find()
+    .populate('userId', 'name email profileImage')
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
+  res.json({ success: true, data: items });
+});
+
+const deleteAdminFeedback = asyncHandler(async (req, res) => {
+  const item = await Feedback.findByIdAndDelete(req.params.id);
+  if (!item) throw new ApiError(404, 'Feedback not found');
+  res.json({ success: true, message: 'Feedback deleted' });
+});
+
 module.exports = {
   getDashboard,
   listStudents,
@@ -221,5 +237,7 @@ module.exports = {
   updateAnnouncement,
   deleteAnnouncement,
   getAdminAppUpdate,
-  upsertAdminAppUpdate
+  upsertAdminAppUpdate,
+  listAdminFeedback,
+  deleteAdminFeedback
 };

@@ -10,5 +10,6 @@ module.exports = {
   WatchProgress: require('./WatchProgress'),
   Announcement: require('./Announcement'),
   Payment: require('./Payment'),
-  AppUpdate: require('./AppUpdate')
+  AppUpdate: require('./AppUpdate'),
+  Feedback: require('./Feedback')
 };

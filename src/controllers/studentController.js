@@ -7,7 +7,8 @@ const {
   Enrollment,
   WatchProgress,
   Announcement,
-  AppUpdate
+  AppUpdate,
+  Feedback
 } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -339,7 +340,23 @@ const listAnnouncements = asyncHandler(async (req, res) => {
     filter.batchId = null;
   }
 
-  const items = await Announcement.find(filter).sort({ createdAt: -1 }).limit(30);
+  const items = await Announcement.find(filter).sort({ createdAt: -1 }).limit(30).lean();
+  res.set('Cache-Control', 'public, max-age=20');
+  res.json({ success: true, data: items });
+});
+
+const submitFeedback = asyncHandler(async (req, res) => {
+  const feedback = await Feedback.create({
+    userId: req.user._id,
+    rating: Number(req.body.rating || 5),
+    category: req.body.category || 'General',
+    message: req.body.message
+  });
+  res.status(201).json({ success: true, data: feedback });
+});
+
+const listMyFeedback = asyncHandler(async (req, res) => {
+  const items = await Feedback.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(20).lean();
   res.json({ success: true, data: items });
 });
 
@@ -375,5 +392,7 @@ module.exports = {
   getProgress,
   saveProgress,
   listAnnouncements,
-  getAppUpdate
+  getAppUpdate,
+  submitFeedback,
+  listMyFeedback
 };

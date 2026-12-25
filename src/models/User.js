@@ -1,5 +1,10 @@
 const mongoose = require('mongoose');
 
+function buildDefaultAvatar(seed) {
+  const safeSeed = encodeURIComponent(String(seed || 'student').trim().toLowerCase());
+  return `https://api.dicebear.com/9.x/adventurer/png?seed=${safeSeed}&size=160&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`;
+}
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
@@ -15,6 +20,13 @@ const userSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
+userSchema.pre('save', function (next) {
+  if (!this.profileImage) {
+    this.profileImage = buildDefaultAvatar(this.email || this.name);
+  }
+  next();
+});
+
 userSchema.methods.toSafeJSON = function () {
   return {
     id: this._id,
@@ -22,9 +34,11 @@ userSchema.methods.toSafeJSON = function () {
     email: this.email,
     role: this.role,
     status: this.status,
-    profileImage: this.profileImage,
+    profileImage: this.profileImage || buildDefaultAvatar(this.email || this.name),
     createdAt: this.createdAt
   };
 };
+
+userSchema.statics.buildDefaultAvatar = buildDefaultAvatar;
 
 module.exports = mongoose.model('User', userSchema, 'users');
