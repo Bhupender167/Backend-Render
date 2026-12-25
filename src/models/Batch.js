@@ -18,6 +18,7 @@ const batchSchema = new mongoose.Schema(
     published: { type: Boolean, default: false, index: true },
     archived: { type: Boolean, default: false, index: true },
     popularScore: { type: Number, default: 0 },
+    abyssFolderId: { type: String, default: '', index: true },
     createdAt: { type: Date, default: Date.now }
   },
   { versionKey: false }

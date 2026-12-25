@@ -277,6 +277,145 @@ const importAbyssFolder = asyncHandler(async (req, res) => {
   });
 });
 
+
+const syncAbyssFolderAsBatch = asyncHandler(async (req, res) => {
+  const {
+    folderId,
+    name,
+    instructor = 'ApexPath Faculty',
+    category = 'Courses',
+    description = '',
+    type = 'free',
+    price = 0,
+    validity = '365 days',
+    published = true,
+    onlyReady = false
+  } = req.body;
+
+  // Fetch folder contents from Abyss.to (both subfolders and direct video files)
+  const rootListing = await abyssApi.listResources({
+    folderId,
+    maxResults: 100,
+    orderBy: 'createdAt:asc'
+  });
+
+  const folderTitle = (name && name.trim()) || rootListing.name || `Course-${folderId}`;
+  const slugBase = folderTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || folderId.toLowerCase();
+
+  // Upsert Batch linked to this Abyss folderId
+  let batch = await Batch.findOne({ abyssFolderId: folderId });
+  if (!batch) {
+    const slugConflict = await Batch.findOne({ slug: slugBase });
+    const finalSlug = slugConflict ? `${slugBase}-${folderId.slice(0, 5).toLowerCase()}` : slugBase;
+    batch = await Batch.create({
+      name: folderTitle,
+      slug: finalSlug,
+      description: description || `Complete ${folderTitle} course synced from Abyss.to`,
+      category,
+      instructor,
+      type,
+      price: type === 'free' ? 0 : Number(price || 0),
+      validity,
+      published,
+      abyssFolderId: folderId
+    });
+  } else {
+    batch.name = folderTitle;
+    batch.instructor = instructor;
+    batch.type = type;
+    batch.price = type === 'free' ? 0 : Number(price || 0);
+    batch.published = published;
+    if (description) batch.description = description;
+    await batch.save();
+  }
+
+  const domainEmbed = rootListing.domainEmbed || '';
+  const items = Array.isArray(rootListing.items) ? rootListing.items : [];
+  const subFolders = items.filter((i) => i.isDir);
+  const directFiles = items.filter((i) => !i.isDir);
+
+  let createdLectures = 0;
+  let skippedLectures = 0;
+
+  async function importFilesIntoSubjectChapter(subjectName, chapterTitle, files, sourceFolderId) {
+    const subSlug = subjectName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'module';
+    let subject = await Subject.findOne({ batchId: batch._id, slug: subSlug });
+    if (!subject) {
+      const sCount = await Subject.countDocuments({ batchId: batch._id });
+      subject = await Subject.create({
+        batchId: batch._id,
+        name: subjectName,
+        slug: subSlug,
+        instructor,
+        order: sCount + 1
+      });
+    }
+
+    let chapter = await Chapter.findOne({ subjectId: subject._id, title: chapterTitle });
+    if (!chapter) {
+      const cCount = await Chapter.countDocuments({ subjectId: subject._id });
+      chapter = await Chapter.create({
+        subjectId: subject._id,
+        title: chapterTitle,
+        order: cCount + 1
+      });
+    }
+
+    let orderCounter = await Lecture.countDocuments({ chapterId: chapter._id });
+    for (const file of files) {
+      if (onlyReady && file.status !== 'ready') continue;
+      const exists = await Lecture.findOne({ batchId: batch._id, videoSlug: file.id });
+      if (exists) {
+        skippedLectures++;
+        continue;
+      }
+      orderCounter++;
+      const embedUrl = abyssApi.buildEmbedUrl(domainEmbed, file.id);
+      await Lecture.create({
+        batchId: batch._id,
+        subjectId: subject._id,
+        chapterId: chapter._id,
+        title: (file.name || file.id).replace(/\.[^/.]+$/, ''),
+        description: `Synced from Abyss.to (${file.resolutions ? file.resolutions.join(', ') : 'HD'})`,
+        provider: 'abyss',
+        videoUrl: embedUrl,
+        videoSlug: file.id,
+        folderSlug: sourceFolderId,
+        folderName: subjectName,
+        embedUrl,
+        order: orderCounter,
+        published
+      });
+      createdLectures++;
+    }
+  }
+
+  // Case 1: Videos directly inside the Course folder (e.g. Root > English > English (1).mp4)
+  if (directFiles.length > 0) {
+    await importFilesIntoSubjectChapter(folderTitle, 'All Lectures', directFiles, folderId);
+  }
+
+  // Case 2: Nested subfolders inside the Course folder (each subfolder becomes a Subject/Module)
+  for (const sf of subFolders) {
+    const sfRes = await abyssApi.listAllFolderVideos(sf.id);
+    if (sfRes.files.length > 0) {
+      await importFilesIntoSubjectChapter(sf.name || sf.id, 'Lectures', sfRes.files, sf.id);
+    }
+  }
+
+  res.status(201).json({
+    success: true,
+    batch,
+    createdLectures,
+    skippedLectures,
+    domainEmbed,
+    message: `Synced "${batch.name}": ${createdLectures} new lecture(s) added, ${skippedLectures} already synced.`
+  });
+});
+
 module.exports = {
   listSubjects,
   createSubject,
@@ -298,5 +437,6 @@ module.exports = {
   getAbyssAbout,
   listAbyssResources,
   getAbyssFile,
-  importAbyssFolder
+  importAbyssFolder,
+  syncAbyssFolderAsBatch
 };

@@ -115,6 +115,20 @@ const importAbyssFolderSchema = z.object({
   published: z.boolean().optional()
 });
 
+
+const syncFolderAsBatchSchema = z.object({
+  folderId: z.string().min(1),
+  name: z.string().min(1).max(160).optional(),
+  instructor: z.string().optional(),
+  category: z.string().optional(),
+  description: z.string().max(4000).optional(),
+  type: z.enum(['free', 'paid']).optional(),
+  price: z.number().min(0).optional(),
+  validity: z.string().optional(),
+  published: z.boolean().optional(),
+  onlyReady: z.boolean().optional()
+});
+
 // Admin Auth
 router.post('/auth/login', authLimiter, validateBody(adminLoginSchema), adminAuth.adminLogin);
 router.post('/auth/logout', authenticateAdmin, adminAuth.adminLogout);
@@ -154,6 +168,7 @@ router.get('/abyss/about', contentCtrl.getAbyssAbout);
 router.get('/abyss/resources', contentCtrl.listAbyssResources);
 router.get('/abyss/files/:id', contentCtrl.getAbyssFile);
 router.post('/lectures/import-abyss-folder', validateBody(importAbyssFolderSchema), contentCtrl.importAbyssFolder);
+router.post('/abyss/sync-folder-as-batch', validateBody(syncFolderAsBatchSchema), contentCtrl.syncAbyssFolderAsBatch);
 
 router.patch('/lectures/:id', contentCtrl.updateLecture);
 router.delete('/lectures/:id', contentCtrl.deleteLecture);
