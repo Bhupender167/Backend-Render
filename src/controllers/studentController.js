@@ -6,7 +6,8 @@ const {
   Note,
   Enrollment,
   WatchProgress,
-  Announcement
+  Announcement,
+  AppUpdate
 } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -342,6 +343,24 @@ const listAnnouncements = asyncHandler(async (req, res) => {
   res.json({ success: true, data: items });
 });
 
+const getAppUpdate = asyncHandler(async (req, res) => {
+  const appType = req.query.app === 'admin' ? 'admin' : 'student';
+  const doc = await AppUpdate.findOne({ appType }).lean();
+  res.json({
+    success: true,
+    data: doc || {
+      appType,
+      latestVersionCode: 1,
+      latestVersionName: '1.0.0',
+      minRequiredVersionCode: 1,
+      forceUpdate: true,
+      title: 'Update Available',
+      releaseNotes: 'A new version of ApexPath is available. Please update the app to continue.',
+      downloadUrl: ''
+    }
+  });
+});
+
 module.exports = {
   listBatches,
   getBatchBySlug,
@@ -355,5 +374,6 @@ module.exports = {
   verifyPaymentHandler,
   getProgress,
   saveProgress,
-  listAnnouncements
+  listAnnouncements,
+  getAppUpdate
 };

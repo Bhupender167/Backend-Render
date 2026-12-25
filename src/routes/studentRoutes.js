@@ -32,5 +32,6 @@ router.post('/payments/verify', authenticateStudent, validateBody(paymentVerifyS
 router.get('/progress', authenticateStudent, ctrl.getProgress);
 router.post('/progress', authenticateStudent, validateBody(progressSchema), ctrl.saveProgress);
 router.get('/announcements', optionalStudentAuth, ctrl.listAnnouncements);
+router.get('/app-update', ctrl.getAppUpdate);
 
 module.exports = router;

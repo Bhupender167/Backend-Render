@@ -9,5 +9,6 @@ module.exports = {
   Enrollment: require('./Enrollment'),
   WatchProgress: require('./WatchProgress'),
   Announcement: require('./Announcement'),
-  Payment: require('./Payment')
+  Payment: require('./Payment'),
+  AppUpdate: require('./AppUpdate')
 };

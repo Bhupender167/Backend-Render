@@ -7,7 +7,8 @@ const {
   Note,
   Enrollment,
   WatchProgress,
-  Announcement
+  Announcement,
+  AppUpdate
 } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -164,6 +165,52 @@ const deleteAnnouncement = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Announcement deleted' });
 });
 
+const getAdminAppUpdate = asyncHandler(async (req, res) => {
+  const appType = req.query.app === 'admin' ? 'admin' : 'student';
+  const doc = await AppUpdate.findOne({ appType }).lean();
+  res.json({
+    success: true,
+    data: doc || {
+      appType,
+      latestVersionCode: 1,
+      latestVersionName: '1.0.0',
+      minRequiredVersionCode: 1,
+      forceUpdate: true,
+      title: 'Update Available',
+      releaseNotes: 'A new version of ApexPath is available. Please update the app to continue.',
+      downloadUrl: ''
+    }
+  });
+});
+
+const upsertAdminAppUpdate = asyncHandler(async (req, res) => {
+  const appType = req.body.appType === 'admin' ? 'admin' : 'student';
+  const latestVersionCode = Number(req.body.latestVersionCode);
+  const minRequiredVersionCode = req.body.forceUpdate
+    ? latestVersionCode
+    : Number(req.body.minRequiredVersionCode || 1);
+
+  const updated = await AppUpdate.findOneAndUpdate(
+    { appType },
+    {
+      $set: {
+        appType,
+        latestVersionCode,
+        latestVersionName: req.body.latestVersionName,
+        minRequiredVersionCode,
+        forceUpdate: Boolean(req.body.forceUpdate),
+        title: req.body.title || 'Update Available',
+        releaseNotes: req.body.releaseNotes || 'A new version is available. Please update to continue.',
+        downloadUrl: req.body.downloadUrl || '',
+        updatedBy: req.admin ? req.admin._id : null
+      }
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  res.json({ success: true, data: updated });
+});
+
 module.exports = {
   getDashboard,
   listStudents,
@@ -172,5 +219,7 @@ module.exports = {
   listAdminAnnouncements,
   createAnnouncement,
   updateAnnouncement,
-  deleteAnnouncement
+  deleteAnnouncement,
+  getAdminAppUpdate,
+  upsertAdminAppUpdate
 };

@@ -193,4 +193,21 @@ router.post('/announcements', validateBody(announcementSchema), mgmtCtrl.createA
 router.patch('/announcements/:id', mgmtCtrl.updateAnnouncement);
 router.delete('/announcements/:id', mgmtCtrl.deleteAnnouncement);
 
+// App Update Pipeline
+const appUpdateSchema = z.object({
+  appType: z.enum(['student', 'admin']).optional().default('student'),
+  latestVersionCode: z.number().int().min(1),
+  latestVersionName: z.string().min(1).max(40),
+  minRequiredVersionCode: z.number().int().min(1).optional(),
+  forceUpdate: z.boolean().optional().default(true),
+  title: z.string().max(120).optional().default('Update Available'),
+  releaseNotes: z.string().max(1000).optional().default(''),
+  downloadUrl: z.string().refine(
+    (v) => v === '' || /^https?:\/\//i.test(v),
+    { message: 'downloadUrl must be a valid http/https URL or empty' }
+  )
+});
+router.get('/app-update', mgmtCtrl.getAdminAppUpdate);
+router.put('/app-update', validateBody(appUpdateSchema), mgmtCtrl.upsertAdminAppUpdate);
+
 module.exports = router;
