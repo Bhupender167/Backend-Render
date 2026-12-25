@@ -1,31 +1,25 @@
 const env = require('../config/env');
 
-/**
- * VideoProviderAdapter — Metadata-only resolver.
- * NEVER proxies, downloads, buffers, or streams video traffic through Node.js.
- * Returns playback descriptor consumed directly by StudentApp on the student's Android device.
- *
- * Verified Abyss.to behavior:
- * - Abyss.to (formerly HydraX) delivers video via an authorized embed player (e.g. https://short.ink/<slug>
- *   or https://abysscdn.com/?v=<slug>), NOT via a documented public direct MP4/HLS API.
- * - Playback of Abyss.to lectures therefore uses playbackMode: 'webview_embed' so StudentApp loads the
- *   authorized embed player directly from Abyss.to without bypassing provider ads or restrictions.
- * - Direct ad-free sources (Bunny Stream, Cloudflare R2, Backblaze B2, signed HLS/MP4) use
- *   playbackMode: 'media3_exoplayer' for native Android Media3 ExoPlayer playback.
- */
-
 function extractAbyssSlug(videoUrl = '', videoSlug = '') {
   if (videoSlug && videoSlug.trim()) return videoSlug.trim();
   if (!videoUrl) return '';
   try {
     const parsed = new URL(videoUrl);
-    if (parsed.searchParams.get('v')) {
-      return parsed.searchParams.get('v').trim();
-    }
+    if (parsed.searchParams.get('v')) return parsed.searchParams.get('v').trim();
     const parts = parsed.pathname.split('/').filter(Boolean);
     return parts.length ? parts[parts.length - 1] : '';
   } catch {
     return '';
+  }
+}
+
+function isUsableUrl(u = '') {
+  if (!u || typeof u !== 'string') return false;
+  try {
+    const parsed = new URL(u.trim());
+    return parsed.hostname.includes('.') && parsed.hostname !== 'domain-iframe';
+  } catch {
+    return false;
   }
 }
 
@@ -38,6 +32,7 @@ function resolvePlaybackDescriptor(lecture) {
       playbackMode: 'media3_exoplayer',
       directMediaUrl: lecture.videoUrl || '',
       embedUrl: null,
+      fallbackEmbedUrls: [],
       supportsNativeSpeedControl: true,
       supportsNativeQualityControl: provider === 'direct_hls',
       adFreeCapable: true,
@@ -46,11 +41,13 @@ function resolvePlaybackDescriptor(lecture) {
   }
 
   if (provider === 'custom_embed') {
+    const url = lecture.embedUrl || lecture.videoUrl || '';
     return {
       provider,
       playbackMode: 'webview_embed',
       directMediaUrl: null,
-      embedUrl: lecture.embedUrl || lecture.videoUrl || '',
+      embedUrl: url,
+      fallbackEmbedUrls: url ? [url] : [],
       supportsNativeSpeedControl: false,
       supportsNativeQualityControl: false,
       adFreeCapable: false,
@@ -58,29 +55,30 @@ function resolvePlaybackDescriptor(lecture) {
     };
   }
 
-  // Default: Abyss.to authorized embed player
   const slug = extractAbyssSlug(lecture.videoUrl, lecture.videoSlug);
-  const resolvedEmbedUrl =
-    (lecture.embedUrl && lecture.embedUrl.trim()) ||
-    (slug ? `${env.ABYSS_EMBED_BASE_URL}/${slug}` : lecture.videoUrl || '');
+  const candidates = [];
+  if (isUsableUrl(lecture.embedUrl)) candidates.push(lecture.embedUrl.trim());
+  if (slug) {
+    candidates.push(`https://abysscdn.com/?v=${slug}`);
+    candidates.push(`${env.ABYSS_EMBED_BASE_URL}/${slug}`);
+  } else if (isUsableUrl(lecture.videoUrl)) {
+    candidates.push(lecture.videoUrl.trim());
+  }
+  const uniqueUrls = [...new Set(candidates)];
 
   return {
     provider: 'abyss',
     playbackMode: 'webview_embed',
     directMediaUrl: null,
-    embedUrl: resolvedEmbedUrl,
+    embedUrl: uniqueUrls[0] || '',
+    fallbackEmbedUrls: uniqueUrls,
     videoSlug: slug,
     folderSlug: lecture.folderSlug || '',
     supportsNativeSpeedControl: false,
     supportsNativeQualityControl: false,
     adFreeCapable: false,
-    providerNotice:
-      'Abyss.to serves playback through its embedded player and may display provider advertisements. For guaranteed ad-free native Media3 playback, configure a direct_hls or direct_mp4 source.',
     directFromProvider: true
   };
 }
 
-module.exports = {
-  extractAbyssSlug,
-  resolvePlaybackDescriptor
-};
+module.exports = { extractAbyssSlug, resolvePlaybackDescriptor };

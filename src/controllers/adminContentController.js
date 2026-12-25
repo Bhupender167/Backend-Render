@@ -285,6 +285,8 @@ const syncAbyssFolderAsBatch = asyncHandler(async (req, res) => {
     instructor = 'ApexPath Faculty',
     category = 'Courses',
     description = '',
+    thumbnail = '',
+    banner = '',
     type = 'free',
     price = 0,
     validity = '365 days',
@@ -314,6 +316,8 @@ const syncAbyssFolderAsBatch = asyncHandler(async (req, res) => {
       name: folderTitle,
       slug: finalSlug,
       description: description || `Complete ${folderTitle} course synced from Abyss.to`,
+      thumbnail,
+      banner: banner || thumbnail,
       category,
       instructor,
       type,
@@ -329,6 +333,7 @@ const syncAbyssFolderAsBatch = asyncHandler(async (req, res) => {
     batch.price = type === 'free' ? 0 : Number(price || 0);
     batch.published = published;
     if (description) batch.description = description;
+    if (thumbnail) { batch.thumbnail = thumbnail; batch.banner = banner || thumbnail; }
     await batch.save();
   }
 

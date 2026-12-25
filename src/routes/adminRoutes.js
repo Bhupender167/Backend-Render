@@ -122,6 +122,8 @@ const syncFolderAsBatchSchema = z.object({
   instructor: z.string().optional(),
   category: z.string().optional(),
   description: z.string().max(4000).optional(),
+  thumbnail: z.string().optional(),
+  banner: z.string().optional(),
   type: z.enum(['free', 'paid']).optional(),
   price: z.number().min(0).optional(),
   validity: z.string().optional(),
