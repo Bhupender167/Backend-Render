@@ -172,6 +172,7 @@ const getChapterLectures = asyncHandler(async (req, res) => {
       ...obj,
       locked: false,
       playback: resolvePlaybackDescriptor(obj),
+      ...(obj.pdfUrl ? { pdfViewUrl: normalizeExternalPdfUrl(obj.pdfUrl).viewUrl, pdfDownloadUrl: normalizeExternalPdfUrl(obj.pdfUrl).downloadUrl } : {}),
       progress: prog
         ? { position: prog.position, completed: prog.completed, updatedAt: prog.updatedAt }
         : { position: 0, completed: false }

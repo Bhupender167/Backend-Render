@@ -11,7 +11,7 @@ const env = {
   CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
   ABYSS_API_BASE_URL: (process.env.ABYSS_API_BASE_URL || 'https://api.abyss.to').replace(/\/+$/, ''),
   ABYSS_API_KEY: process.env.ABYSS_API_KEY || '',
-  ABYSS_EMBED_BASE_URL: (process.env.ABYSS_EMBED_BASE_URL || 'https://short.ink').replace(/\/+$/, ''),
+  ABYSS_EMBED_BASE_URL: (process.env.ABYSS_EMBED_BASE_URL || 'https://player.abyssplayer.com').replace(/\/+$/, ''),
   PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || 'razorpay',
   PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET || ''
 };

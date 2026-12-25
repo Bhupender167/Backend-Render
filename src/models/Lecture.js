@@ -17,6 +17,8 @@ const lectureSchema = new mongoose.Schema(
     folderSlug: { type: String, default: '', trim: true },
     folderName: { type: String, default: '', trim: true },
     embedUrl: { type: String, default: '' },
+    pdfUrl: { type: String, default: '', trim: true },
+    pdfTitle: { type: String, default: '', trim: true },
     thumbnail: { type: String, default: '' },
     duration: { type: Number, default: 0, min: 0 }, // seconds
     order: { type: Number, default: 0, index: true },

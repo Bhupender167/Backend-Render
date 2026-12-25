@@ -84,6 +84,7 @@ const noteCreateSchema = z.object({
   batchId: z.string().min(12),
   subjectId: z.string().min(12),
   chapterId: z.string().min(12).nullable().optional(),
+  lectureId: z.string().min(12).nullable().optional(),
   title: z.string().min(1).max(200),
   description: z.string().max(2000).optional(),
   pdfUrl: z.string().url(),

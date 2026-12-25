@@ -55,14 +55,18 @@ function resolvePlaybackDescriptor(lecture) {
     };
   }
 
+  // Always prioritize https://player.abyssplayer.com/<slug> for Abyss.to iframe playback
   const slug = extractAbyssSlug(lecture.videoUrl, lecture.videoSlug);
   const candidates = [];
-  if (isUsableUrl(lecture.embedUrl)) candidates.push(lecture.embedUrl.trim());
   if (slug) {
-    candidates.push(`https://abysscdn.com/?v=${slug}`);
     candidates.push(`${env.ABYSS_EMBED_BASE_URL}/${slug}`);
-  } else if (isUsableUrl(lecture.videoUrl)) {
-    candidates.push(lecture.videoUrl.trim());
+    candidates.push(`https://player.abyssplayer.com/${slug}`);
+  }
+  if (isUsableUrl(lecture.embedUrl) && !lecture.embedUrl.includes('abysscdn.com')) {
+    candidates.push(lecture.embedUrl.trim());
+  }
+  if (slug) {
+    candidates.push(`https://short.ink/${slug}`);
   }
   const uniqueUrls = [...new Set(candidates)];
 

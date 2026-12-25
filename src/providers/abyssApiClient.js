@@ -21,20 +21,19 @@ function buildEmbedUrl(domainEmbed, fileId) {
     const base = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
     return `${base}/${fileId}`;
   }
-  // Primary reliable fallback when Abyss.to returns empty/placeholder domainEmbed
-  return `https://abysscdn.com/?v=${fileId}`;
+  return `${env.ABYSS_EMBED_BASE_URL}/${fileId}`;
 }
 
 function buildFallbackEmbedUrls(domainEmbed, fileId) {
   if (!fileId) return [];
   const urls = [];
+  urls.push(`https://player.abyssplayer.com/${fileId}`);
   if (isValidHost(domainEmbed)) {
     const clean = domainEmbed.trim().replace(/\/+$/, '');
     const base = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
     urls.push(`${base}/${fileId}`);
   }
-  urls.push(`https://abysscdn.com/?v=${fileId}`);
-  urls.push(`${env.ABYSS_EMBED_BASE_URL}/${fileId}`);
+  urls.push(`https://short.ink/${fileId}`);
   return [...new Set(urls)];
 }
 
