@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: edupw-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_NAME
+        value: education_platform
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: ABYSS_API_BASE_URL
+        value: https://api.abyss.to
+      - key: ABYSS_EMBED_BASE_URL
+        value: https://short.ink
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: PAYMENT_PROVIDER
+        value: razorpay
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: ABYSS_API_KEY
+        sync: false
